@@ -1,4 +1,4 @@
-# Altissimo - Google Cloud Build Notifier (Terraform Module)
+# altissimo-hq/cloudbuild-notifier/google
 
 The repo contains a terraform module for deploying the Google Cloud Build Notifier as a Cloud Run Service.
 
@@ -15,7 +15,7 @@ This Service Account will receive the Cloud Run Invoker role on the Cloud Run Se
 ### Google Cloud Secret Manager Secret
 This Terraform module currently relies on a Google Cloud Secret Manager Secret that contains a Slack Webhook where notifications are sent.
 * `slack_webhook_project`: Project where the Secret lives
-* `slack_webhook_secret_name`: Name of the Secret (defaults to "slack-cloudbuild-webook")
+* `slack_webhook_secret_name`: Name of the Secret (defaults to "slack-cloudbuild-webhook")
 * `slack_webhook_secret_version`: Version of the Secret (defaults to "latest")
 
 The Compute Engine Service Account needs the Secret Accessor role on the Secret:
@@ -33,7 +33,7 @@ The Compute Engine Service Account needs the Storage Legacy Object Owner role on
 * role: `roles/storage.legacyObjectOwner`
 
 ### PubSub Cloud Run Invoker
-This Terrform module currently relies on the PubSub Service Agent has the ability to act as other IAM Service Accounts in the project.
+This Terraform module currently relies on the PubSub Service Agent has the ability to act as other IAM Service Accounts in the project.
 * member: `service-PROJECT_NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com`
 * role: `roles/iam.serviceAccountTokenCreator`
 ---
@@ -75,7 +75,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_bucket"></a> [bucket](#input\_bucket) | Google Storage Bucket continaing the Cloud Build Notifier configuration | `string` | n/a | yes |
+| <a name="input_bucket"></a> [bucket](#input\_bucket) | Google Storage Bucket containing the Cloud Build Notifier configuration | `string` | n/a | yes |
 | <a name="input_create_bucket"></a> [create\_bucket](#input\_create\_bucket) | Create the Bucket. Defaults to true. | `bool` | `true` | no |
 | <a name="input_create_pubsub_topic"></a> [create\_pubsub\_topic](#input\_create\_pubsub\_topic) | Create the Pub/Sub Topic. Defaults to true. | `bool` | `true` | no |
 | <a name="input_filter"></a> [filter](#input\_filter) | CEL filter that captures the Cloud Build messages to send to the Cloud Build Notifiers. | `string` | `"build.status in [Build.Status.SUCCESS, Build.Status.FAILURE, Build.Status.TIMEOUT]"` | no |
@@ -86,7 +86,7 @@ No modules.
 | <a name="input_service_name"></a> [service\_name](#input\_service\_name) | Name of the Cloud Run Service to deploy | `string` | `"cloud-build-slack-notifier"` | no |
 | <a name="input_slack_config_yaml"></a> [slack\_config\_yaml](#input\_slack\_config\_yaml) | YAML string representing the Slack Notifier configuration. | `any` | `null` | no |
 | <a name="input_slack_notifier_config_path"></a> [slack\_notifier\_config\_path](#input\_slack\_notifier\_config\_path) | Path to the Slack Notifier config file in the Google Storage Bucket | `string` | `"slack-notifications.yaml"` | no |
-| <a name="input_slack_notifier_image"></a> [slack\_notifier\_image](#input\_slack\_notifier\_image) | Container Image contining the Cloud Build Notifier for Slack | `string` | `"us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest"` | no |
+| <a name="input_slack_notifier_image"></a> [slack\_notifier\_image](#input\_slack\_notifier\_image) | Container Image containing the Cloud Build Notifier for Slack | `string` | `"us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest"` | no |
 | <a name="input_slack_notifier_template_path"></a> [slack\_notifier\_template\_path](#input\_slack\_notifier\_template\_path) | Path to the Slack Notifier template file in the Google Storage Bucket | `string` | `"slack-template.json"` | no |
 | <a name="input_slack_template_json"></a> [slack\_template\_json](#input\_slack\_template\_json) | JSON string representing the Slack Notifier template. | `any` | `null` | no |
 | <a name="input_slack_webhook_project"></a> [slack\_webhook\_project](#input\_slack\_webhook\_project) | Google Cloud Project containing the Slack Webhook | `string` | n/a | yes |
