@@ -9,13 +9,18 @@ resource "google_pubsub_topic" "cloud-builds" {
 
 }
 
+# Look the topic up only when this module doesn't create it: a data source
+# read at plan time fails while the topic doesn't exist yet.
 data "google_pubsub_topic" "cloud-builds" {
-  name = var.pubsub_topic
+  count   = var.create_pubsub_topic ? 0 : 1
+  name    = var.pubsub_topic
+  project = var.project_id
 }
 
 resource "google_pubsub_subscription" "cloud-builds" {
-  name  = "cloud-builds-notifier"
-  topic = data.google_pubsub_topic.cloud-builds.id
+  name    = "cloud-builds-notifier"
+  project = var.project_id
+  topic   = local.pubsub_topic_id
 
   labels = {
     service = "cloud-build-notifier"

@@ -61,6 +61,9 @@ locals {
   ]
   EOT
 
+  bucket_name     = var.create_bucket ? google_storage_bucket.build-notifier[0].name : data.google_storage_bucket.bucket[0].name
+  pubsub_topic_id = var.create_pubsub_topic ? google_pubsub_topic.cloud-builds[0].id : data.google_pubsub_topic.cloud-builds[0].id
+
   slack_config   = coalesce(var.slack_config_yaml, local.default_slack_config)
   slack_template = coalesce(var.slack_template_json, local.default_slack_template)
 
