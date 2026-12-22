@@ -1,6 +1,6 @@
 output "bucket" {
   description = "Bucket used by this module"
-  value       = data.google_storage_bucket.bucket.id
+  value       = local.bucket_name
 }
 
 output "pubsub_subscription" {
@@ -10,7 +10,7 @@ output "pubsub_subscription" {
 
 output "pubsub_topic" {
   description = "Pub/Sub Topic used by this module"
-  value       = data.google_pubsub_topic.cloud-builds.id
+  value       = local.pubsub_topic_id
 }
 
 output "service" {

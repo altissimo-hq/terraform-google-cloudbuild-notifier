@@ -9,6 +9,7 @@ resource "google_storage_bucket" "build-notifier" {
 }
 
 data "google_compute_default_service_account" "default" {
+  project = var.project_id
 }
 
 resource "google_storage_bucket_iam_member" "build-notifier-compute" {
@@ -18,18 +19,21 @@ resource "google_storage_bucket_iam_member" "build-notifier-compute" {
   member = data.google_compute_default_service_account.default.member
 }
 
+# Look the bucket up only when this module doesn't create it, for the same
+# reason as the Pub/Sub topic.
 data "google_storage_bucket" "bucket" {
-  name = var.bucket
+  count = var.create_bucket ? 0 : 1
+  name  = var.bucket
 }
 
 resource "google_storage_bucket_object" "slack-config-yaml" {
-  bucket  = data.google_storage_bucket.bucket.name
+  bucket  = local.bucket_name
   name    = var.slack_notifier_config_path
   content = local.slack_config
 }
 
 resource "google_storage_bucket_object" "slack-template-json" {
-  bucket  = data.google_storage_bucket.bucket.name
+  bucket  = local.bucket_name
   name    = var.slack_notifier_template_path
   content = local.slack_template
 }

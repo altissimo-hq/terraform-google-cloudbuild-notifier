@@ -37,13 +37,10 @@ This Terraform module currently relies on the PubSub Service Agent has the abili
 * member: `service-PROJECT_NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com`
 * role: `roles/iam.serviceAccountTokenCreator`
 
-## Limitations
+## Providers and credentials
+Since 2.0.0 the module has no `provider` block of its own: it uses the caller's `google` provider, including its credentials and any `impersonate_service_account`, and everything that needs a project sets `project = var.project_id`. That also means `count`, `for_each` and `depends_on` work on the module, and removing the module block destroys its resources normally.
 
-### The module configures its own `google` provider
-`main.tf` declares a `provider "google"` block set from `project_id` and `region`. Terraform doesn't allow `count`, `for_each` or `depends_on` on a module that contains its own provider configuration, so:
-* to deploy the notifier to several projects, call the module once per project rather than with `for_each`;
-* to turn it on or off, add or remove the `module` block rather than using `count`;
-* to order it after other resources (for example the secret or the IAM grants above), pass one of their attributes into an input instead of using `depends_on` (for example `slack_webhook_secret_name = google_secret_manager_secret.slack.secret_id`).
+When upgrading from 1.x, make sure the caller's `google` provider has the access the module needs (1.x always ran with Application Default Credentials), and review the plan before applying.
 
 ---
 
