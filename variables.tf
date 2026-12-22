@@ -1,5 +1,5 @@
 variable "bucket" {
-  description = "Google Storage Bucket continaing the Cloud Build Notifier configuration"
+  description = "Google Storage Bucket containing the Cloud Build Notifier configuration"
   type        = string
 }
 
@@ -70,7 +70,7 @@ variable "slack_notifier_template_path" {
 }
 
 variable "slack_notifier_image" {
-  description = "Container Image contining the Cloud Build Notifier for Slack"
+  description = "Container Image containing the Cloud Build Notifier for Slack"
   default     = "us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest"
 }
 
