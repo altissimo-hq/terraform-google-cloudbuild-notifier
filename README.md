@@ -1,46 +1,51 @@
-# altissimo-hq/cloudbuild-notifier/google
+# Altissimo - Cloud Build Notifier for Slack (Terraform Module)
 
-The repo contains a terraform module for deploying the Google Cloud Build Notifier as a Cloud Run Service.
+A Terraform module that deploys Google's [Cloud Build Slack notifier](https://cloud.google.com/build/docs/configuring-notifications/configure-slack) on Cloud Run, so Cloud Build posts each build's result to a Slack channel.
 
-`altissimo-hq/terraform-google-cloudbuild-notifier`
+Published on the Terraform Registry as [`altissimo-hq/cloudbuild-notifier/google`](https://registry.terraform.io/modules/altissimo-hq/cloudbuild-notifier/google).
 
-## Prerequisites
+## How it works
 
-### Google Cloud IAM Service Account
-This Terraform module currently relies on a Google Cloud IAM Service Account that is used to send PubSub notifications to the Cloud Run service.
-* `service_account`: Service Account email address (ex. "cloud-run-pubsub-invoker@<PROJECT_ID>.iam.gserviceaccount.com")
+Cloud Build publishes every build to the `cloud-builds` Pub/Sub topic. A push subscription sends each message to the notifier, a Cloud Run service, as the invoker service account. The notifier keeps the builds that match `filter`, renders the Slack template, and posts it to the webhook stored in Secret Manager. The module creates:
 
-This Service Account will receive the Cloud Run Invoker role on the Cloud Run Service.
+* the `cloud-builds` topic (unless `create_pubsub_topic = false`) and the push subscription;
+* a bucket for the notifier's config and template (unless `create_bucket = false`), with object access (`roles/storage.legacyObjectOwner`) for the Compute Engine default service account;
+* the config and template objects in the bucket;
+* the Cloud Run service and the invoker's `roles/run.invoker` on it.
 
-### Google Cloud Secret Manager Secret
-This Terraform module currently relies on a Google Cloud Secret Manager Secret that contains a Slack Webhook where notifications are sent.
-* `slack_webhook_project`: Project where the Secret lives
-* `slack_webhook_secret_name`: Name of the Secret (defaults to "slack-cloudbuild-webhook")
-* `slack_webhook_secret_version`: Version of the Secret (defaults to "latest")
+## Usage
 
-The Compute Engine Service Account needs the Secret Accessor role on the Secret:
-* member: `${PROJECT_NUMBER}-compute@developer.gserviceaccount.com`
-* role: `roles/secretmanager.secretAccessor`
+```hcl
+module "cloudbuild_notifier" {
+  source  = "altissimo-hq/cloudbuild-notifier/google"
+  version = "~> 2.1"
 
-### Google Cloud Storage Bucket
-This Terraform module currently relies on a Google Cloud Storage Bucket that is used to store the Google Cloud Build Notifier config and template files.
-* `bucket`: Name of the Bucket where the configs and templates live
-* `slack_notifier_config_path`: Path to the Slack Notifier config (default to "slack-notifications.yaml")
-* `slack_notifier_template_path`: Path to the Slack Notifier template (default to "slack-template.json")
+  project_id            = "my-project"
+  bucket                = "my-project-cloud-build-notifier"
+  service_account       = "cloud-build-notifier-invoker@my-project.iam.gserviceaccount.com"
+  slack_webhook_project = "my-project"
+}
+```
 
-The Compute Engine Service Account needs the Storage Legacy Object Owner role on the Bucket:
-* member: `PROJECT_NUMBER-compute@developer.gserviceaccount.com`
-* role: `roles/storage.legacyObjectOwner`
+[`examples/basic`](examples/basic) also creates the invoker service account and the secret access.
 
-### PubSub Cloud Run Invoker
-This Terraform module currently relies on the PubSub Service Agent has the ability to act as other IAM Service Accounts in the project.
-* member: `service-PROJECT_NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com`
-* role: `roles/iam.serviceAccountTokenCreator`
+## Before you apply
 
-## Providers and credentials
-Since 2.0.0 the module has no `provider` block of its own: it uses the caller's `google` provider, including its credentials and any `impersonate_service_account`, and everything that needs a project sets `project = var.project_id`. That also means `count`, `for_each` and `depends_on` work on the module, and removing the module block destroys its resources normally.
+You provide:
 
-When upgrading from 1.x, make sure the caller's `google` provider has the access the module needs (1.x always ran with Application Default Credentials), and review the plan before applying.
+* **The Slack webhook,** stored as a Secret Manager secret: `slack_webhook_secret_name` (default `slack-cloudbuild-webhook`) in `slack_webhook_project`. Create the secret and add its value by hand, so the URL stays out of Terraform state.
+* **Secret access for the notifier.** The notifier runs as the Compute Engine default service account (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`), which needs `roles/secretmanager.secretAccessor` on the secret.
+* **The Compute Engine API** enabled in `project_id`: the module looks up that default service account. Cloud Run, Pub/Sub, Cloud Build and Secret Manager must be enabled too.
+* **An invoker service account,** passed as `service_account`. Pub/Sub signs each push with it, and the module grants it `roles/run.invoker` on the service.
+* **Projects that enabled Pub/Sub on or before April 8, 2021 only:** the Pub/Sub service agent (`service-PROJECT_NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com`) needs `roles/iam.serviceAccountTokenCreator` to sign pushes. Newer projects have it already.
+
+## Things to know
+
+* **The built-in template assumes GitHub triggers.** It links the repository, branch and commit with the `REPO_FULL_NAME`, `BRANCH_NAME` and `COMMIT_SHA` substitutions that GitHub triggers set. Its trigger link uses `trigger_region` (default: `region`; use `global` for global triggers). Pass `slack_template_json` and `slack_config_yaml` to change either.
+* **Changing the config or template replaces the Cloud Run service** (and its invoker grant), because the notifier only reads them at startup. Expect a short gap in notifications on that apply.
+* **The image is `slack:latest`.** Pin `slack_notifier_image` to a digest if you want deploys to be repeatable.
+* **One notifier per project by default.** The subscription is named `cloud-builds-notifier`; set `subscription_name` (and `service_name`) to run a second one.
+* **Providers and credentials:** since 2.0.0 the module has no `provider` block of its own. It uses your `google` provider, including its credentials and any `impersonate_service_account`, and works with `count`, `for_each` and `depends_on`. When upgrading from 1.x, which always ran with Application Default Credentials, make sure your provider has the access the module needs, and review the plan.
 
 ---
 
@@ -49,6 +54,7 @@ When upgrading from 1.x, make sure the caller's `google` provider has the access
 
 | Name | Version |
 | ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.3 |
 | <a name="requirement_google"></a> [google](#requirement\_google) | >= 5.33.0 |
 
 ## Providers
@@ -90,14 +96,16 @@ No modules.
 | <a name="input_region"></a> [region](#input\_region) | Google Cloud Region | `string` | `"us-central1"` | no |
 | <a name="input_service_account"></a> [service\_account](#input\_service\_account) | Email address of the Service Account used to invoke the Cloud Run Service | `string` | n/a | yes |
 | <a name="input_service_name"></a> [service\_name](#input\_service\_name) | Name of the Cloud Run Service to deploy | `string` | `"cloud-build-slack-notifier"` | no |
-| <a name="input_slack_config_yaml"></a> [slack\_config\_yaml](#input\_slack\_config\_yaml) | YAML string representing the Slack Notifier configuration. | `any` | `null` | no |
+| <a name="input_slack_config_yaml"></a> [slack\_config\_yaml](#input\_slack\_config\_yaml) | Slack Notifier configuration (YAML string). null uses the built-in config, which reads the webhook from Secret Manager and the template from the bucket. | `string` | `null` | no |
 | <a name="input_slack_notifier_config_path"></a> [slack\_notifier\_config\_path](#input\_slack\_notifier\_config\_path) | Path to the Slack Notifier config file in the Google Storage Bucket | `string` | `"slack-notifications.yaml"` | no |
 | <a name="input_slack_notifier_image"></a> [slack\_notifier\_image](#input\_slack\_notifier\_image) | Container Image containing the Cloud Build Notifier for Slack | `string` | `"us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest"` | no |
 | <a name="input_slack_notifier_template_path"></a> [slack\_notifier\_template\_path](#input\_slack\_notifier\_template\_path) | Path to the Slack Notifier template file in the Google Storage Bucket | `string` | `"slack-template.json"` | no |
-| <a name="input_slack_template_json"></a> [slack\_template\_json](#input\_slack\_template\_json) | JSON string representing the Slack Notifier template. | `any` | `null` | no |
+| <a name="input_slack_template_json"></a> [slack\_template\_json](#input\_slack\_template\_json) | Slack Notifier message template (Slack Block Kit JSON with Go template fields). null uses the built-in template, which links the build, trigger, repository, branch and commit. | `string` | `null` | no |
 | <a name="input_slack_webhook_project"></a> [slack\_webhook\_project](#input\_slack\_webhook\_project) | Google Cloud Project containing the Slack Webhook | `string` | n/a | yes |
 | <a name="input_slack_webhook_secret_name"></a> [slack\_webhook\_secret\_name](#input\_slack\_webhook\_secret\_name) | Google Cloud Secret containing the Slack Webhook | `string` | `"slack-cloudbuild-webhook"` | no |
 | <a name="input_slack_webhook_secret_version"></a> [slack\_webhook\_secret\_version](#input\_slack\_webhook\_secret\_version) | Google Cloud Secret Version containing the Slack Webhook | `string` | `"latest"` | no |
+| <a name="input_subscription_name"></a> [subscription\_name](#input\_subscription\_name) | Name of the Pub/Sub push subscription that delivers builds to the notifier. Change it to run more than one notifier in a project. | `string` | `"cloud-builds-notifier"` | no |
+| <a name="input_trigger_region"></a> [trigger\_region](#input\_trigger\_region) | Region of the Cloud Build triggers, used for the trigger link in the built-in template (global for global triggers). Defaults to region. | `string` | `null` | no |
 
 ## Outputs
 

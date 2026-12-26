@@ -50,12 +50,14 @@ variable "service_name" {
 }
 
 variable "slack_config_yaml" {
-  description = "YAML string representing the Slack Notifier configuration."
+  description = "Slack Notifier configuration (YAML string). null uses the built-in config, which reads the webhook from Secret Manager and the template from the bucket."
+  type        = string
   default     = null
 }
 
 variable "slack_template_json" {
-  description = "JSON string representing the Slack Notifier template."
+  description = "Slack Notifier message template (Slack Block Kit JSON with Go template fields). null uses the built-in template, which links the build, trigger, repository, branch and commit."
+  type        = string
   default     = null
 }
 
@@ -89,4 +91,16 @@ variable "slack_webhook_secret_version" {
   description = "Google Cloud Secret Version containing the Slack Webhook"
   type        = string
   default     = "latest"
+}
+
+variable "subscription_name" {
+  description = "Name of the Pub/Sub push subscription that delivers builds to the notifier. Change it to run more than one notifier in a project."
+  type        = string
+  default     = "cloud-builds-notifier"
+}
+
+variable "trigger_region" {
+  description = "Region of the Cloud Build triggers, used for the trigger link in the built-in template (global for global triggers). Defaults to region."
+  type        = string
+  default     = null
 }
