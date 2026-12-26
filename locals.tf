@@ -30,7 +30,7 @@ locals {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "Build job <{{.Build.LogUrl}}|{{.Build.Id}}> triggered by <https://console.cloud.google.com/cloud-build/triggers;region=us-central1/edit/{{.Params.triggerId}}?project={{.Build.ProjectId}}|{{.Build.Substitutions.TRIGGER_NAME}}>"
+        "text": "Build job <{{.Build.LogUrl}}|{{.Build.Id}}> triggered by <https://console.cloud.google.com/cloud-build/triggers;region=${local.trigger_region}/edit/{{.Params.triggerId}}?project={{.Build.ProjectId}}|{{.Build.Substitutions.TRIGGER_NAME}}>"
       }
     },
     {
@@ -63,6 +63,8 @@ locals {
 
   bucket_name     = var.create_bucket ? google_storage_bucket.build-notifier[0].name : data.google_storage_bucket.bucket[0].name
   pubsub_topic_id = var.create_pubsub_topic ? google_pubsub_topic.cloud-builds[0].id : data.google_pubsub_topic.cloud-builds[0].id
+
+  trigger_region = coalesce(var.trigger_region, var.region)
 
   slack_config   = coalesce(var.slack_config_yaml, local.default_slack_config)
   slack_template = coalesce(var.slack_template_json, local.default_slack_template)

@@ -18,7 +18,7 @@ data "google_pubsub_topic" "cloud-builds" {
 }
 
 resource "google_pubsub_subscription" "cloud-builds" {
-  name    = "cloud-builds-notifier"
+  name    = var.subscription_name
   project = var.project_id
   topic   = local.pubsub_topic_id
 
