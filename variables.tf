@@ -63,16 +63,19 @@ variable "slack_template_json" {
 
 variable "slack_notifier_config_path" {
   description = "Path to the Slack Notifier config file in the Google Storage Bucket"
+  type        = string
   default     = "slack-notifications.yaml"
 }
 
 variable "slack_notifier_template_path" {
   description = "Path to the Slack Notifier template file in the Google Storage Bucket"
+  type        = string
   default     = "slack-template.json"
 }
 
 variable "slack_notifier_image" {
   description = "Container Image containing the Cloud Build Notifier for Slack"
+  type        = string
   default     = "us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest"
 }
 

@@ -9,6 +9,7 @@ resource "google_storage_bucket" "build-notifier" {
 }
 
 data "google_compute_default_service_account" "default" {
+  count   = var.create_bucket ? 1 : 0
   project = var.project_id
 }
 
@@ -16,7 +17,7 @@ resource "google_storage_bucket_iam_member" "build-notifier-compute" {
   count  = var.create_bucket ? 1 : 0
   bucket = google_storage_bucket.build-notifier[0].name
   role   = "roles/storage.legacyObjectOwner"
-  member = data.google_compute_default_service_account.default.member
+  member = data.google_compute_default_service_account.default[0].member
 }
 
 # Look the bucket up only when this module doesn't create it, for the same
