@@ -6,18 +6,14 @@ resource "google_storage_bucket" "build-notifier" {
 
   force_destroy               = false
   uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
 }
 
-data "google_compute_default_service_account" "default" {
-  count   = var.create_bucket ? 1 : 0
-  project = var.project_id
-}
-
-resource "google_storage_bucket_iam_member" "build-notifier-compute" {
+resource "google_storage_bucket_iam_member" "build-notifier-runtime" {
   count  = var.create_bucket ? 1 : 0
   bucket = google_storage_bucket.build-notifier[0].name
-  role   = "roles/storage.legacyObjectOwner"
-  member = data.google_compute_default_service_account.default[0].member
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${local.runtime_service_account}"
 }
 
 # Look the bucket up only when this module doesn't create it, for the same
