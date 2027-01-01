@@ -3,6 +3,11 @@ output "bucket" {
   value       = local.bucket_name
 }
 
+output "invoker_service_account" {
+  description = "Email address of the Service Account used to invoke the Cloud Run service"
+  value       = local.invoker_service_account
+}
+
 output "pubsub_subscription" {
   description = "Pub/Sub Subscription created by this module"
   value       = google_pubsub_subscription.cloud-builds.id
@@ -13,9 +18,19 @@ output "pubsub_topic" {
   value       = local.pubsub_topic_id
 }
 
+output "runtime_service_account" {
+  description = "Email address of the Service Account the Cloud Run service runs as"
+  value       = local.runtime_service_account
+}
+
 output "service" {
-  description = "Cloud Run Service created by this module"
-  value       = google_cloud_run_service.cloud-build-slack-notifier.id
+  description = "Cloud Run v2 Service ID created by this module"
+  value       = google_cloud_run_v2_service.cloud-build-slack-notifier.id
+}
+
+output "service_uri" {
+  description = "URI of the Cloud Run v2 Service created by this module"
+  value       = google_cloud_run_v2_service.cloud-build-slack-notifier.uri
 }
 
 output "slack_notifier_config" {

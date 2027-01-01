@@ -64,6 +64,9 @@ locals {
   bucket_name     = var.create_bucket ? google_storage_bucket.build-notifier[0].name : data.google_storage_bucket.bucket[0].name
   pubsub_topic_id = var.create_pubsub_topic ? google_pubsub_topic.cloud-builds[0].id : data.google_pubsub_topic.cloud-builds[0].id
 
+  runtime_service_account = var.runtime_service_account != null ? var.runtime_service_account : google_service_account.runtime[0].email
+  invoker_service_account = var.service_account != null ? var.service_account : google_service_account.invoker[0].email
+
   trigger_region = coalesce(var.trigger_region, var.region)
 
   slack_config   = coalesce(var.slack_config_yaml, local.default_slack_config)

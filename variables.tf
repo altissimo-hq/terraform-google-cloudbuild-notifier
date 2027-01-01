@@ -38,9 +38,16 @@ variable "region" {
   default     = "us-central1"
 }
 
-variable "service_account" {
-  description = "Email address of the Service Account used to invoke the Cloud Run Service"
+variable "runtime_service_account" {
+  description = "Email address of the Service Account the Cloud Run service runs as. When null (the default), the module creates cloud-build-notifier@<project_id>.iam.gserviceaccount.com."
   type        = string
+  default     = null
+}
+
+variable "service_account" {
+  description = "Email address of the Service Account Pub/Sub uses to invoke the Cloud Run service. When null (the default), the module creates cloud-build-notifier-invoker@<project_id>.iam.gserviceaccount.com."
+  type        = string
+  default     = null
 }
 
 variable "service_name" {
@@ -74,9 +81,9 @@ variable "slack_notifier_template_path" {
 }
 
 variable "slack_notifier_image" {
-  description = "Container Image containing the Cloud Build Notifier for Slack"
+  description = "Container image containing the Cloud Build Notifier for Slack (pinned to a digest by default)"
   type        = string
-  default     = "us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest"
+  default     = "us-east1-docker.pkg.dev/gcb-release/cloud-build-notifiers/slack:latest@sha256:55d7dcdd93e0e1d826977fbf36129b14d98729d823572ed2cf4d57e51fc0080f"
 }
 
 variable "slack_webhook_project" {
